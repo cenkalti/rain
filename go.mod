@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/br0xen/boltbrowser v0.0.0-20260327130740-898a1e52a566
-	github.com/cenkalti/backoff/v7 v7.0.2
+	github.com/cenkalti/backoff/v7 v7.0.3
 	github.com/cenkalti/log v1.0.0
 	github.com/creachadair/jrpc2 v1.3.6
 	github.com/fatih/structs v1.1.0
@@ -21,8 +21,8 @@ require (
 	github.com/zeebo/bencode v1.0.0
 	go.etcd.io/bbolt v1.5.0
 	go.uber.org/goleak v1.3.0
-	golang.org/x/sync v0.24.0
-	golang.org/x/sys v0.49.0
+	golang.org/x/sync v0.25.0
+	golang.org/x/sys v0.50.0
 	gopkg.in/yaml.v2 v2.4.0
 )
 

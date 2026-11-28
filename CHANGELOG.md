@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- HTTP tracker announces no longer percent-encode the unreserved characters
+  (`A-Z a-z 0-9 - . _ ~`) of `peer_id`, like common clients. Some private
+  trackers rejected announces whose peer id client prefix was encoded with
+  HTTP 403. `info_hash` is still encoded byte by byte.
 - The `stopped` event announce reports the bytes left at the time the torrent
   is stopped. It reported the full torrent length, even for a completed
   download.
