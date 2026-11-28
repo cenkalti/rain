@@ -196,9 +196,10 @@ func filterExternalIP(peers []*net.TCPAddr, externalIP []byte) []*net.TCPAddr {
 	return kept
 }
 
-// percentEscape puts `%` before every byte.
+// percentEscape puts `%` before every byte. It is used for info_hash only.
 // Some trackers don't like the output of url.QueryEscape function because it may skip encoding safe characters.
-// This function escapes every byte explicitly.
+// This function escapes every byte explicitly. peer_id is encoded with peerIDEscape instead, because some private
+// trackers require its unreserved characters to be sent as is.
 func percentEscape(b [20]byte) string {
 	var sb strings.Builder
 	sb.Grow(60)
