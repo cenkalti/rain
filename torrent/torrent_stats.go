@@ -206,13 +206,15 @@ func (t *torrent) avaliablePieceCount() uint32 {
 }
 
 func (t *torrent) bytesComplete() int64 {
-	if t.bitfield == nil || len(t.pieces) == 0 {
+	if t.bitfield == nil || t.info == nil || t.bitfield.Len() == 0 {
 		return 0
 	}
-	n := int64(t.info.PieceLength) * int64(t.bitfield.Count())
-	if t.bitfield.Test(t.bitfield.Len() - 1) {
-		n -= int64(t.info.PieceLength)
-		n += int64(t.pieces[t.bitfield.Len()-1].Length)
+	pieceLength := int64(t.info.PieceLength)
+	n := pieceLength * int64(t.bitfield.Count())
+	last := t.bitfield.Len() - 1
+	if t.bitfield.Test(last) {
+		n -= pieceLength
+		n += t.info.Length - pieceLength*int64(last)
 	}
 	return n
 }
