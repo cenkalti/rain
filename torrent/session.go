@@ -274,11 +274,12 @@ func (s *Session) getTrackerUserAgent(private bool) string {
 // Close stops all torrents and release the resources.
 // It waits for the "stopped" events to be announced to the trackers, at most for Config.TrackerStopTimeout.
 func (s *Session) Close() error {
-	close(s.closeC)
-
 	if s.config.DHTEnabled {
+		// Keep processDHTResults reading until Stop returns. The DHT can
+		// block sending peer results if the reader exits first.
 		s.dht.Stop()
 	}
+	close(s.closeC)
 
 	s.updateStats()
 
