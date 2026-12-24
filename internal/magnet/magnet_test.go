@@ -32,6 +32,22 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseBase32(t *testing.T) {
+	const want = "f60cc95e3566af84c1ab223fd4ce80fa88e6438a"
+	for _, ih := range []string{
+		"6YGMSXRVM2XYJQNLEI75JTUA7KEOMQ4K",
+		"6ygmsxrvm2xyjqnlei75jtua7keomq4k",
+	} {
+		m, err := New("magnet:?xt=urn:btih:" + ih)
+		if err != nil {
+			t.Fatalf("%s: %v", ih, err)
+		}
+		if got := hex.EncodeToString(m.InfoHash[:]); got != want {
+			t.Fatalf("%s: got info hash %s, want %s", ih, got, want)
+		}
+	}
+}
+
 func TestParseHybrid(t *testing.T) {
 	const (
 		v1   = "xt=urn:btih:631a31dd0a46257d5078c0dee4e66e26f73e42ac"
