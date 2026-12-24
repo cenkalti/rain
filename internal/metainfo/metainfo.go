@@ -57,7 +57,8 @@ func New(r io.Reader) (*MetaInfo, error) {
 				}
 			}
 		}
-	} else {
+	}
+	if len(ret.AnnounceList) == 0 {
 		var s string
 		err = bencode.DecodeBytes(t.Announce, &s)
 		if err == nil && isTrackerSupported(s) {

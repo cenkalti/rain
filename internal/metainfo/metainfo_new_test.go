@@ -126,6 +126,27 @@ func TestNewAnnounceListWinsOverAnnounce(t *testing.T) {
 	assert.Equal(t, [][]string{{"http://new/announce"}}, mi.AnnounceList)
 }
 
+// An announce-list without any usable tracker must not hide the announce key.
+func TestNewFallsBackToAnnounceWithoutUsableList(t *testing.T) {
+	for name, list := range map[string]any{
+		"empty list":  []any{},
+		"empty tier":  []any{[]any{}},
+		"empty URL":   []any{[]any{""}},
+		"unsupported": []any{[]any{"wss://a/announce"}},
+		"malformed":   "not a list of lists",
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := baseTorrent(t)
+			m["announce"] = "http://only/announce"
+			m["announce-list"] = list
+
+			mi, err := parse(t, m)
+			require.NoError(t, err)
+			assert.Equal(t, [][]string{{"http://only/announce"}}, mi.AnnounceList)
+		})
+	}
+}
+
 func TestNewDropsUnsupportedAnnounce(t *testing.T) {
 	m := baseTorrent(t)
 	m["announce"] = "wss://nope/announce"
