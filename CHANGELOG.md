@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.3] - 2026-12-23
+
+### Fixed
+
+- `Session.Close()` no longer hangs if the DHT node is delivering peers from an
+  incoming announce during shutdown.
+
 ## [2.5.2] - 2026-11-28
 
 ### Fixed
