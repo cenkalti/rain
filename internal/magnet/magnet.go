@@ -141,7 +141,7 @@ func infoHashString(s string) ([20]byte, error) {
 	case 40:
 		b, err = hex.DecodeString(s)
 	case 32:
-		b, err = base32.StdEncoding.DecodeString(s)
+		b, err = base32.StdEncoding.DecodeString(strings.ToUpper(s))
 	default:
 		return ih, errors.New("info hash must be 32 or 40 characters")
 	}
