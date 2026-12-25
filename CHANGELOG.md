@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `announce` of a torrent file is used if `announce-list` has no usable tracker.
   Such a torrent was added without any trackers.
+- Magnet links with a lower-case base32 info hash are accepted.
 
 ## [2.5.3] - 2026-12-23
 
