@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zeebo/bencode"
 )
 
 func TestEventString(t *testing.T) {
@@ -25,6 +26,20 @@ func TestEventString(t *testing.T) {
 func TestErrorMessage(t *testing.T) {
 	err := &Error{FailureReason: "torrent not allowed", RetryIn: time.Minute}
 	assert.EqualError(t, err, "torrent not allowed")
+}
+
+func TestParseRetryIn(t *testing.T) {
+	cases := map[string]time.Duration{
+		"i5e":     5 * time.Minute,
+		"1:5":     5 * time.Minute,
+		"5:never": 0,
+		"i-5e":    0,
+		"le":      0,
+		"":        0,
+	}
+	for in, want := range cases {
+		assert.Equal(t, want, ParseRetryIn(bencode.RawMessage(in)), in)
+	}
 }
 
 // fakeTracker is a Tracker stub that records how many times it was announced to

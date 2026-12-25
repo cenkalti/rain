@@ -2,7 +2,9 @@ package httptracker_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"testing"
 	"time"
@@ -76,5 +78,26 @@ func TestHTTPTracker(t *testing.T) {
 	if addr.Port != 1111 {
 		t.Log(addr.String())
 		t.FailNow()
+	}
+}
+
+func TestHTTPTrackerRetryIn(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("d14:failure reason9:try later8:retry ini5ee"))
+	}))
+	defer srv.Close()
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	trk := httptracker.New(srv.URL, u, timeout, new(http.Transport), "Mozilla/5.0", 2*1024*1024)
+	_, err = trk.Announce(context.Background(), tracker.AnnounceRequest{})
+	var terr *tracker.Error
+	if !errors.As(err, &terr) {
+		t.Fatalf("got error %v, want a tracker error", err)
+	}
+	if terr.FailureReason != "try later" || terr.RetryIn != 5*time.Minute {
+		t.Fatalf("got %+v", terr)
 	}
 }

@@ -9,7 +9,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"net"
-	"strconv"
 	"time"
 
 	"github.com/cenkalti/backoff/v7"
@@ -233,17 +232,16 @@ func (t *Transport) run(udpConn net.PacketConn, listenErr error) {
 				// The part after the header is the error message.
 				rest := buf[binary.Size(header):]
 				var terr struct {
-					FailureReason string `bencode:"failure reason"`
-					RetryIn       string `bencode:"retry in"`
+					FailureReason string             `bencode:"failure reason"`
+					RetryIn       bencode.RawMessage `bencode:"retry in"`
 				}
 				err = bencode.DecodeBytes(rest, &terr)
 				if err != nil {
 					err = tracker.ErrDecode
 				} else {
-					retryIn, _ := strconv.Atoi(terr.RetryIn)
 					err = &tracker.Error{
 						FailureReason: terr.FailureReason,
-						RetryIn:       time.Duration(retryIn) * time.Minute,
+						RetryIn:       tracker.ParseRetryIn(terr.RetryIn),
 					}
 				}
 			}

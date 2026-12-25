@@ -137,10 +137,9 @@ func (t *HTTPTracker) Announce(ctx context.Context, req tracker.AnnounceRequest)
 	}
 
 	if response.FailureReason != "" {
-		retryIn, _ := strconv.Atoi(response.RetryIn)
 		return nil, &tracker.Error{
 			FailureReason: response.FailureReason,
-			RetryIn:       time.Duration(retryIn) * time.Minute,
+			RetryIn:       tracker.ParseRetryIn(response.RetryIn),
 		}
 	}
 
