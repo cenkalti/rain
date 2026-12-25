@@ -5,7 +5,10 @@ import (
 	"context"
 	"errors"
 	"net"
+	"strconv"
 	"time"
+
+	"github.com/zeebo/bencode"
 )
 
 // Tracker tracks the IP address of peers of a Torrent swarm.
@@ -46,3 +49,23 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return e.FailureReason }
+
+// ParseRetryIn returns the value of the "retry in" key of a failure response.
+// It is either a positive integer, the number of minutes to wait, or the string "never".
+// A number sent as a string is accepted too. Returns zero if there is no usable number.
+// https://www.bittorrent.org/beps/bep_0031.html
+func ParseRetryIn(b bencode.RawMessage) time.Duration {
+	var minutes int32
+	if bencode.DecodeBytes(b, &minutes) != nil {
+		var s string
+		if bencode.DecodeBytes(b, &s) != nil {
+			return 0
+		}
+		n, err := strconv.ParseInt(s, 10, 32)
+		if err != nil {
+			return 0
+		}
+		minutes = int32(n)
+	}
+	return time.Duration(max(minutes, 0)) * time.Minute
+}
