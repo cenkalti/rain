@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Tracker failure responses with an integer `retry in` are decoded. The failure
+  reason was lost and the requested wait was ignored.
+
 ## [2.5.4] - 2026-12-25
 
 ### Fixed
