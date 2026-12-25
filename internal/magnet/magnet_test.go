@@ -48,6 +48,20 @@ func TestParseBase32(t *testing.T) {
 	}
 }
 
+func TestParseBase32Short(t *testing.T) {
+	for name, ih := range map[string]string{
+		"padding":  "6YGMSXRVM2XYJQNLEI75JTUA7K======",
+		"newlines": strings.Repeat("%0A", 8) + "6YGMSXRVM2XYJQNLEI75JTUA",
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, err := New("magnet:?xt=urn:btih:" + ih)
+			if err == nil {
+				t.Fatalf("accepted as info hash %x", m.InfoHash)
+			}
+		})
+	}
+}
+
 func TestParseHybrid(t *testing.T) {
 	const (
 		v1   = "xt=urn:btih:631a31dd0a46257d5078c0dee4e66e26f73e42ac"

@@ -148,6 +148,10 @@ func infoHashString(s string) ([20]byte, error) {
 	if err != nil {
 		return ih, err
 	}
+	// The base32 decoder skips newlines and accepts padding, so 32 characters may decode to fewer bytes.
+	if len(b) != len(ih) {
+		return ih, errors.New("info hash must be 20 bytes")
+	}
 	copy(ih[:], b)
 	return ih, nil
 }
