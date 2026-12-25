@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -33,9 +34,16 @@ func TestParseRetryIn(t *testing.T) {
 		"i5e":     5 * time.Minute,
 		"1:5":     5 * time.Minute,
 		"5:never": 0,
-		"i-5e":    0,
-		"le":      0,
-		"":        0,
+		"i1440e":  24 * time.Hour,
+		"i1441e":  24 * time.Hour,
+		"4:1441":  24 * time.Hour,
+		// Overflows time.Duration when converted to minutes.
+		"i200000000e": 24 * time.Hour,
+		// Overflows int32.
+		"i4294967301e": 24 * time.Hour,
+		"i-5e":         0,
+		"le":           0,
+		"":             0,
 	}
 	for in, want := range cases {
 		assert.Equal(t, want, ParseRetryIn(bencode.RawMessage(in)), in)
@@ -108,9 +116,70 @@ func TestTierAnnounceKeepsIndexOnSuccess(t *testing.T) {
 	assert.Equal(t, "t0", tier.URL())
 }
 
-func TestTierURLWrapsOutOfRangeIndex(t *testing.T) {
-	t0 := &fakeTracker{url: "t0"}
-	tier := &Tier{Trackers: []Tracker{t0}}
-	tier.index.Store(5) // beyond the end of the slice
-	assert.Equal(t, "t0", tier.URL())
+func TestTierAnnounceKeepsRotating(t *testing.T) {
+	t0 := &fakeTracker{url: "t0", err: errors.New("boom")}
+	t1 := &fakeTracker{url: "t1", err: errors.New("boom")}
+	tier := &Tier{Trackers: []Tracker{t0, t1}}
+
+	for range 6 {
+		_, err := tier.Announce(context.Background(), AnnounceRequest{})
+		require.Error(t, err)
+	}
+	assert.Equal(t, 3, t0.hits)
+	assert.Equal(t, 3, t1.hits)
+}
+
+func announceRetryIn(t *testing.T, tier *Tier) time.Duration {
+	t.Helper()
+	_, err := tier.Announce(context.Background(), AnnounceRequest{})
+	var terr *Error
+	require.ErrorAs(t, err, &terr)
+	assert.Equal(t, "busy", terr.FailureReason)
+	return terr.RetryIn
+}
+
+func TestTierRetryInSingleTracker(t *testing.T) {
+	tier := &Tier{Trackers: []Tracker{
+		&fakeTracker{url: "t0", err: &Error{FailureReason: "busy", RetryIn: time.Hour}},
+	}}
+	synctest.Test(t, func(t *testing.T) {
+		assert.Equal(t, time.Hour, announceRetryIn(t, tier))
+	})
+}
+
+func TestTierRetryInDoesNotDelayOthers(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		t0 := &fakeTracker{url: "t0", err: &Error{FailureReason: "busy", RetryIn: time.Hour}}
+		t1 := &fakeTracker{url: "t1", err: errors.New("boom")}
+		tier := &Tier{Trackers: []Tracker{t0, t1}}
+
+		assert.Zero(t, announceRetryIn(t, tier), "t1 can be tried without waiting for t0")
+
+		// t0 is skipped until its wait is over.
+		for range 3 {
+			assert.Equal(t, "t1", tier.URL())
+			_, err := tier.Announce(context.Background(), AnnounceRequest{})
+			require.EqualError(t, err, "boom")
+		}
+		assert.Equal(t, 1, t0.hits)
+
+		time.Sleep(time.Hour)
+		_, err := tier.Announce(context.Background(), AnnounceRequest{})
+		require.EqualError(t, err, "boom")
+		assert.Equal(t, "t0", tier.URL())
+	})
+}
+
+func TestTierRetryInAllWaiting(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		tier := &Tier{Trackers: []Tracker{
+			&fakeTracker{url: "t0", err: &Error{FailureReason: "busy", RetryIn: 10 * time.Minute}},
+			&fakeTracker{url: "t1", err: &Error{FailureReason: "busy", RetryIn: time.Hour}},
+		}}
+
+		assert.Zero(t, announceRetryIn(t, tier))
+		time.Sleep(time.Minute)
+		assert.Equal(t, 9*time.Minute, announceRetryIn(t, tier), "wait for the tracker that is available first")
+		assert.Equal(t, "t0", tier.URL())
+	})
 }

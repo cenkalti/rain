@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Tracker failure responses with an integer `retry in` are decoded. The failure
   reason was lost and the requested wait was ignored.
+- `retry in` sent by a tracker no longer delays the other trackers in its tier,
+  and is limited to 24 hours.
+- All trackers in a tier are tried in turn while they are failing. After the last
+  one failed, only the first one was tried.
 
 ## [2.5.4] - 2026-12-25
 

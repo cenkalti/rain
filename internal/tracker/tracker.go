@@ -50,22 +50,26 @@ type Error struct {
 
 func (e *Error) Error() string { return e.FailureReason }
 
-// ParseRetryIn returns the value of the "retry in" key of a failure response.
+// maxRetryIn limits how long a tracker can delay the next announce.
+const maxRetryIn = 24 * time.Hour
+
+// ParseRetryIn returns the value of the "retry in" key of a failure response, at most 24 hours.
 // It is either a positive integer, the number of minutes to wait, or the string "never".
 // A number sent as a string is accepted too. Returns zero if there is no usable number.
 // https://www.bittorrent.org/beps/bep_0031.html
 func ParseRetryIn(b bencode.RawMessage) time.Duration {
-	var minutes int32
+	var minutes int64
 	if bencode.DecodeBytes(b, &minutes) != nil {
 		var s string
 		if bencode.DecodeBytes(b, &s) != nil {
 			return 0
 		}
-		n, err := strconv.ParseInt(s, 10, 32)
+		var err error
+		minutes, err = strconv.ParseInt(s, 10, 64)
 		if err != nil {
 			return 0
 		}
-		minutes = int32(n)
 	}
-	return time.Duration(max(minutes, 0)) * time.Minute
+	// Limit before converting to time.Duration because large values overflow.
+	return time.Duration(min(max(minutes, 0), int64(maxRetryIn/time.Minute))) * time.Minute
 }
