@@ -70,3 +70,26 @@ func TestFilterExternalIP(t *testing.T) {
 		}
 	}
 }
+
+func TestDictionaryPeers(t *testing.T) {
+	peers, err := parsePeersDictionary([]byte("l" +
+		"d2:ip7:1.1.1.14:porti1ee" +
+		"d2:ip11:example.com4:porti2ee" +
+		"d2:ip7:2.2.2.24:porti3ee" +
+		"d2:ip3:::24:porti4ee" +
+		"e"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The IPs are in 16-byte form, the external IP is not.
+	peers = filterExternalIP(peers, []byte{1, 1, 1, 1})
+	want := []string{"2.2.2.2:3", "[::2]:4"}
+	if len(peers) != len(want) {
+		t.Fatalf("got %v, want %v", peers, want)
+	}
+	for i, p := range peers {
+		if p.String() != want[i] {
+			t.Fatalf("got %v, want %v", peers, want)
+		}
+	}
+}
