@@ -1,7 +1,6 @@
 package httptracker
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"fmt"
@@ -188,7 +187,7 @@ func filterExternalIP(peers []*net.TCPAddr, externalIP []byte) []*net.TCPAddr {
 	}
 	kept := peers[:0]
 	for _, p := range peers {
-		if !bytes.Equal(p.IP[:], externalIP) {
+		if !p.IP.Equal(externalIP) {
 			kept = append(kept, p)
 		}
 	}
@@ -244,10 +243,15 @@ func parsePeersDictionary(b bencode.RawMessage) ([]*net.TCPAddr, error) {
 		return nil, tracker.ErrDecode
 	}
 
-	addrs := make([]*net.TCPAddr, len(peers))
-	for i, p := range peers {
-		pe := &net.TCPAddr{IP: net.ParseIP(p.IP), Port: int(p.Port)}
-		addrs[i] = pe
+	addrs := make([]*net.TCPAddr, 0, len(peers))
+	for _, p := range peers {
+		// BEP 3 allows a DNS name here. It is not resolved, and dialing an address
+		// without an IP would connect to the local host.
+		ip := net.ParseIP(p.IP)
+		if ip == nil {
+			continue
+		}
+		addrs = append(addrs, &net.TCPAddr{IP: ip, Port: int(p.Port)})
 	}
-	return addrs, err
+	return addrs, nil
 }
