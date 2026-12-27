@@ -3,6 +3,7 @@ package httptracker_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -99,5 +100,36 @@ func TestHTTPTrackerRetryIn(t *testing.T) {
 	}
 	if terr.FailureReason != "try later" || terr.RetryIn != 5*time.Minute {
 		t.Fatalf("got %+v", terr)
+	}
+}
+
+func TestHTTPTrackerID(t *testing.T) {
+	const id = "a b&left=0#\x01\xff"
+	var got []url.Values
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.Query())
+		_, _ = fmt.Fprintf(w, "d8:intervali60e10:tracker id%d:%se", len(id), id)
+	}))
+	defer srv.Close()
+	u, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	trk := httptracker.New(srv.URL, u, timeout, new(http.Transport), "Mozilla/5.0", 2*1024*1024)
+	req := tracker.AnnounceRequest{Torrent: tracker.Torrent{BytesLeft: 1}}
+	for range 2 {
+		if _, err = trk.Announce(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got[0].Has("trackerid") {
+		t.Fatalf("first announce has tracker id %q", got[0].Get("trackerid"))
+	}
+	if v := got[1]["trackerid"]; len(v) != 1 || v[0] != id {
+		t.Fatalf("got tracker id %q, want %q", v, id)
+	}
+	if v := got[1]["left"]; len(v) != 1 || v[0] != "1" {
+		t.Fatalf("got left %q", v)
 	}
 }

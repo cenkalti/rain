@@ -84,7 +84,7 @@ func (t *HTTPTracker) Announce(ctx context.Context, req tracker.AnnounceRequest)
 	}
 	if t.trackerID != "" {
 		sb.WriteString("&trackerid=")
-		sb.WriteString(t.trackerID)
+		sb.WriteString(url.QueryEscape(t.trackerID))
 	}
 	sb.WriteString("&key=")
 	sb.WriteString(hex.EncodeToString(req.Torrent.PeerID[16:20]))
