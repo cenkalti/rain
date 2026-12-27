@@ -76,6 +76,32 @@ func TestPeriodicalAnnouncerSuccess(t *testing.T) {
 	assert.Equal(t, 2, stats.Leechers)
 }
 
+type canceledOnceTracker struct {
+	fakeTracker
+	announces int
+}
+
+func (c *canceledOnceTracker) Announce(ctx context.Context, req tracker.AnnounceRequest) (*tracker.AnnounceResponse, error) {
+	c.announces++
+	if c.announces == 1 {
+		return nil, context.Canceled
+	}
+	return &tracker.AnnounceResponse{Interval: time.Hour}, nil
+}
+
+// The tracker can return context.Canceled although this announce is not canceled.
+func TestPeriodicalAnnouncerRetriesAfterCanceledError(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		trk := &canceledOnceTracker{}
+		a := NewPeriodicalAnnouncer(trk, 50, time.Minute, testTorrent, make(chan struct{}, 1), make(chan []*net.TCPAddr, 4), logger.New("test"))
+		go a.Run()
+		defer a.Close()
+
+		time.Sleep(30 * time.Minute)
+		assert.Equal(t, Working, a.Stats().Status)
+	})
+}
+
 // A tracker must not be able to make the client announce in a loop.
 func TestPeriodicalAnnouncerInterval(t *testing.T) {
 	const minInterval = time.Minute

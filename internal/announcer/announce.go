@@ -22,7 +22,7 @@ func announce(
 		NumWant: numWant,
 	}
 	annResp, err := trk.Announce(ctx, annReq)
-	if errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.Canceled) && ctx.Err() != nil {
 		return
 	}
 	if err != nil {
