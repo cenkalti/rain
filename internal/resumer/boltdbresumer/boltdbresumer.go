@@ -213,10 +213,11 @@ func (r *Resumer) Read(torrentID string) (spec *Spec, err error) {
 
 		var err error
 		value = b.Get(Keys.Port)
-		spec.Port, err = strconv.Atoi(string(value))
+		port, err := strconv.ParseUint(string(value), 10, 16)
 		if err != nil {
 			return err
 		}
+		spec.Port = int(port)
 
 		value = b.Get(Keys.Name)
 		if value != nil {

@@ -241,6 +241,8 @@ func TestReadRejectsCorruptValues(t *testing.T) {
 	}{
 		{"port", Keys.Port, "not-a-number"},
 		{"port empty", Keys.Port, ""},
+		{"port too large", Keys.Port, "65536"},
+		{"port negative", Keys.Port, "-1"},
 		{"added_at", Keys.AddedAt, "yesterday"},
 		{"bytes_downloaded", Keys.BytesDownloaded, "lots"},
 		{"bytes_uploaded", Keys.BytesUploaded, "lots"},
