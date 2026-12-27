@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.9] - 2026-12-27
+
 ### Fixed
 
 - A torrent no longer stops announcing to a UDP tracker for good when another torrent
