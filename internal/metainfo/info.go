@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -18,10 +19,11 @@ import (
 )
 
 var (
-	errInvalidPieceData = errors.New("invalid piece data")
-	errZeroPieceLength  = errors.New("torrent has zero piece length")
-	errZeroPieces       = errors.New("torrent has zero pieces")
-	errPieceLength      = errors.New("piece length must be multiple of 16K")
+	errInvalidPieceData  = errors.New("invalid piece data")
+	errInvalidFileLength = errors.New("invalid file length")
+	errZeroPieceLength   = errors.New("torrent has zero piece length")
+	errZeroPieces        = errors.New("torrent has zero pieces")
+	errPieceLength       = errors.New("piece length must be multiple of 16K")
 )
 
 // Info contains information about torrent.
@@ -126,6 +128,9 @@ func NewInfo(b []byte, utf8 bool, pad bool) (*Info, error) {
 	multiFile := len(ib.Files) > 0
 	if multiFile {
 		for _, f := range ib.Files {
+			if f.Length < 0 || f.Length > math.MaxInt64-i.Length {
+				return nil, errInvalidFileLength
+			}
 			i.Length += f.Length
 			if f.isPadding() {
 				i.Padding += f.Length

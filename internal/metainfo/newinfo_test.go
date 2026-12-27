@@ -3,6 +3,7 @@ package metainfo
 import (
 	"crypto/sha1"
 	"encoding/hex"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -484,4 +485,29 @@ func TestNewInfoZeroLengthFileInMultiFile(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(16384), i.Length)
 	assert.Equal(t, int64(0), i.Files[1].Length)
+}
+
+func TestNewInfoRejectsInvalidFileLength(t *testing.T) {
+	cases := map[string][]int64{
+		"negative first": {-100, 200},
+		"negative last":  {200, -100},
+		"overflow":       {1 << 62, 1 << 62, 1 << 62, 1 << 62, 100},
+	}
+	for name, lengths := range cases {
+		for _, attr := range []string{"", "p"} {
+			var files []any
+			for i, length := range lengths {
+				files = append(files, map[string]any{"length": length, "path": []string{strconv.Itoa(i)}, "attr": attr})
+			}
+			b, err := bencode.EncodeBytes(map[string]any{
+				"name":         "x",
+				"piece length": 16384,
+				"pieces":       strings.Repeat("x", 20),
+				"files":        files,
+			})
+			require.NoError(t, err)
+			_, err = NewInfo(b, true, true)
+			assert.ErrorIs(t, err, errInvalidFileLength, "%s, attr %q", name, attr)
+		}
+	}
 }
