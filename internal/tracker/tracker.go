@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/zeebo/bencode"
 )
 
@@ -59,9 +60,9 @@ const maxRetryIn = 24 * time.Hour
 // https://www.bittorrent.org/beps/bep_0031.html
 func ParseRetryIn(b bencode.RawMessage) time.Duration {
 	var minutes int64
-	if bencode.DecodeBytes(b, &minutes) != nil {
+	if safebencode.DecodeBytes(b, &minutes) != nil {
 		var s string
-		if bencode.DecodeBytes(b, &s) != nil {
+		if safebencode.DecodeBytes(b, &s) != nil {
 			return 0
 		}
 		var err error

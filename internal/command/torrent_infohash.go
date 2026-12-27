@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/urfave/cli"
 	"github.com/zeebo/bencode"
 )
@@ -25,16 +26,15 @@ func torrentInfoHashCommand() cli.Command {
 }
 
 func handleInfoHash(c *cli.Context) error {
-	f, err := os.Open(c.String("file"))
+	b, err := os.ReadFile(c.String("file"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 
 	var metainfo struct {
 		Info bencode.RawMessage `bencode:"info"`
 	}
-	err = bencode.NewDecoder(f).Decode(&metainfo)
+	err = safebencode.DecodeBytes(b, &metainfo)
 	if err != nil {
 		return err
 	}

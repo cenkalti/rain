@@ -13,6 +13,7 @@ import (
 	"unicode"
 
 	"github.com/cenkalti/rain/v2/internal/logger"
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/zeebo/bencode"
 )
 
@@ -88,7 +89,7 @@ func (ib *infoType) overrideUTF8Keys() {
 // NewInfo returns info from bencoded bytes in b.
 func NewInfo(b []byte, utf8 bool, pad bool) (*Info, error) {
 	var ib infoType
-	if err := bencode.DecodeBytes(b, &ib); err != nil {
+	if err := safebencode.DecodeBytes(b, &ib); err != nil {
 		return nil, err
 	}
 	if ib.PieceLength == 0 {
@@ -222,12 +223,12 @@ func parsePrivateField(s bencode.RawMessage) bool {
 		return false
 	}
 	var intVal int64
-	err := bencode.DecodeBytes(s, &intVal)
+	err := safebencode.DecodeBytes(s, &intVal)
 	if err == nil {
 		return intVal != 0
 	}
 	var stringVal string
-	err = bencode.DecodeBytes(s, &stringVal)
+	err = safebencode.DecodeBytes(s, &stringVal)
 	if err != nil {
 		return true
 	}

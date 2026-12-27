@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/urfave/cli"
-	"github.com/zeebo/bencode"
 )
 
 func torrentShowCommand() cli.Command {
@@ -23,14 +23,13 @@ func torrentShowCommand() cli.Command {
 }
 
 func handleTorrentShow(c *cli.Context) error {
-	f, err := os.Open(c.String("file"))
+	b, err := os.ReadFile(c.String("file"))
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 
 	val := make(map[string]any)
-	err = bencode.NewDecoder(f).Decode(&val)
+	err = safebencode.DecodeBytes(b, &val)
 	if err != nil {
 		return err
 	}

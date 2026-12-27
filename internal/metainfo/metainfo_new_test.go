@@ -2,6 +2,7 @@ package metainfo
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -328,4 +329,11 @@ func TestNewBytesRejectsInvalidInfo(t *testing.T) {
 
 	_, err = New(bytes.NewReader(b))
 	assert.Error(t, err, "but reading it back must fail")
+}
+
+func TestNewHostileInput(t *testing.T) {
+	_, err := New(strings.NewReader("d1:a" + strings.Repeat("l", 5<<20)))
+	require.Error(t, err)
+	_, err = New(strings.NewReader("d4:info2000000000:"))
+	require.Error(t, err)
 }

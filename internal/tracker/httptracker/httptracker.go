@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/cenkalti/rain/v2/internal/logger"
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/cenkalti/rain/v2/internal/tracker"
 	"github.com/zeebo/bencode"
 )
@@ -123,7 +124,7 @@ func (t *HTTPTracker) Announce(ctx context.Context, req tracker.AnnounceRequest)
 	t.log.Debugf("read %d bytes from body", len(body))
 
 	var response announceResponse
-	err = bencode.DecodeBytes(body, &response)
+	err = safebencode.DecodeBytes(body, &response)
 	if err != nil {
 		if code != 200 {
 			return nil, &StatusError{
@@ -153,7 +154,7 @@ func (t *HTTPTracker) Announce(ctx context.Context, req tracker.AnnounceRequest)
 			peers, err = parsePeersDictionary(response.Peers)
 		} else {
 			var b []byte
-			err = bencode.DecodeBytes(response.Peers, &b)
+			err = safebencode.DecodeBytes(response.Peers, &b)
 			if err != nil {
 				return nil, tracker.ErrDecode
 			}
@@ -238,7 +239,7 @@ func parsePeersDictionary(b bencode.RawMessage) ([]*net.TCPAddr, error) {
 		IP   string `bencode:"ip"`
 		Port uint16 `bencode:"port"`
 	}
-	err := bencode.DecodeBytes(b, &peers)
+	err := safebencode.DecodeBytes(b, &peers)
 	if err != nil {
 		return nil, tracker.ErrDecode
 	}

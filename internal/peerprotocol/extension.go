@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/zeebo/bencode"
 )
 
@@ -79,11 +80,10 @@ func (m *ExtensionMessage) UnmarshalBinary(data []byte) error {
 	}
 	m.ExtendedMessageID = extID
 	payload := data[1:]
-	dec := bencode.NewDecoder(bytes.NewReader(payload))
 	switch m.ExtendedMessageID {
 	case ExtensionIDHandshake:
 		var extMsg ExtensionHandshakeMessage
-		err = dec.Decode(&extMsg)
+		err = safebencode.DecodeBytes(payload, &extMsg)
 		if extMsg.MetadataSize < 0 {
 			extMsg.MetadataSize = 0
 		}
@@ -93,12 +93,13 @@ func (m *ExtensionMessage) UnmarshalBinary(data []byte) error {
 		m.Payload = extMsg
 	case ExtensionIDMetadata:
 		var extMsg ExtensionMetadataMessage
-		err = dec.Decode(&extMsg)
-		extMsg.Data = payload[dec.BytesParsed():]
+		var n int
+		n, err = safebencode.DecodePrefix(payload, &extMsg)
+		extMsg.Data = payload[n:]
 		m.Payload = extMsg
 	case ExtensionIDPEX:
 		var extMsg ExtensionPEXMessage
-		err = dec.Decode(&extMsg)
+		err = safebencode.DecodeBytes(payload, &extMsg)
 		m.Payload = extMsg
 	default:
 		return fmt.Errorf("peer sent invalid extension message id: %d", m.ExtendedMessageID)

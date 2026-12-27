@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cenkalti/rain/v2/internal/safebencode"
 	"github.com/zeebo/bencode"
 )
 
@@ -29,7 +30,11 @@ func New(r io.Reader) (*MetaInfo, error) {
 		AnnounceList bencode.RawMessage `bencode:"announce-list"`
 		URLList      bencode.RawMessage `bencode:"url-list"`
 	}
-	err := bencode.NewDecoder(r).Decode(&t)
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	err = safebencode.DecodeBytes(b, &t)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +48,7 @@ func New(r io.Reader) (*MetaInfo, error) {
 	ret.Info = *info
 	if len(t.AnnounceList) > 0 {
 		var ll [][]string
-		err = bencode.DecodeBytes(t.AnnounceList, &ll)
+		err = safebencode.DecodeBytes(t.AnnounceList, &ll)
 		if err == nil {
 			for _, tier := range ll {
 				var ti []string
@@ -60,7 +65,7 @@ func New(r io.Reader) (*MetaInfo, error) {
 	}
 	if len(ret.AnnounceList) == 0 {
 		var s string
-		err = bencode.DecodeBytes(t.Announce, &s)
+		err = safebencode.DecodeBytes(t.Announce, &s)
 		if err == nil && isTrackerSupported(s) {
 			ret.AnnounceList = append(ret.AnnounceList, []string{s})
 		}
@@ -68,7 +73,7 @@ func New(r io.Reader) (*MetaInfo, error) {
 	if len(t.URLList) > 0 {
 		if t.URLList[0] == 'l' {
 			var l []string
-			err = bencode.DecodeBytes(t.URLList, &l)
+			err = safebencode.DecodeBytes(t.URLList, &l)
 			if err == nil {
 				for _, s := range l {
 					if isWebseedSupported(s) {
@@ -78,7 +83,7 @@ func New(r io.Reader) (*MetaInfo, error) {
 			}
 		} else {
 			var s string
-			err = bencode.DecodeBytes(t.URLList, &s)
+			err = safebencode.DecodeBytes(t.URLList, &s)
 			if err == nil && isWebseedSupported(s) {
 				ret.URLList = append(ret.URLList, s)
 			}

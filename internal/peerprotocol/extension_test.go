@@ -134,3 +134,16 @@ func TestExtensionMessageUnmarshalErrors(t *testing.T) {
 		assert.Error(t, got.UnmarshalBinary([]byte{99}))
 	})
 }
+
+func TestExtensionMessageHostilePayload(t *testing.T) {
+	payloads := map[string][]byte{
+		"nested":      append([]byte("d1:a"), bytes.Repeat([]byte("l"), 5<<20)...),
+		"long string": []byte("d1:a2000000000:"),
+	}
+	for name, payload := range payloads {
+		for _, id := range []byte{ExtensionIDHandshake, ExtensionIDMetadata, ExtensionIDPEX} {
+			var m ExtensionMessage
+			assert.Error(t, m.UnmarshalBinary(append([]byte{id}, payload...)), "%s, id %d", name, id)
+		}
+	}
+}
