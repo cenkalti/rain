@@ -2,6 +2,7 @@ package magnet
 
 import (
 	"encoding/hex"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -87,5 +88,22 @@ func TestParseV2Only(t *testing.T) {
 	_, err := New(u)
 	if err == nil {
 		t.Fatal("expected error")
+	}
+}
+
+func TestStringKeepsTierOrder(t *testing.T) {
+	for _, trackers := range [][][]string{
+		{{"http://a"}, {"http://b"}},
+		{{"http://a", "http://b"}, {"http://c"}},
+		{{"http://a"}, {"http://b", "http://c"}, {"http://d"}},
+	} {
+		m := Magnet{Trackers: trackers}
+		got, err := New(m.String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got.Trackers, trackers) {
+			t.Errorf("%s: got %v, want %v", m.String(), got.Trackers, trackers)
+		}
 	}
 }
