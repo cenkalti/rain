@@ -76,6 +76,10 @@ func (d *AddrList) Push(addrs []*net.TCPAddr, source peersource.Source) {
 		if ad.Port == 0 {
 			continue
 		}
+		// IPv6 is not supported. Peer priority is calculated for IPv4 only.
+		if ad.IP.To4() == nil {
+			continue
+		}
 		// Discard own client
 		if ad.IP.IsLoopback() && ad.Port == d.listenPort {
 			continue

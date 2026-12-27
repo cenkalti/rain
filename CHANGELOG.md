@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Peers with a host name instead of an IP address in the dictionary peer list of
   an HTTP tracker are skipped. Rain connected to the local host for them.
 - Our own external IP address is removed from dictionary peer lists too.
+- IPv6 peers are ignored. IPv6 is not supported, but one IPv6 peer at a time could
+  still get into the address list and be dialed.
 
 ## [2.5.5] - 2026-12-25
 

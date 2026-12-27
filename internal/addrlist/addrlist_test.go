@@ -53,6 +53,21 @@ func TestAddrList(t *testing.T) {
 	assert.Equal(t, al.peerByTime[1].index, 1)
 }
 
+func TestPushSkipsIPv6(t *testing.T) {
+	clientIP := net.IPv4(1, 2, 3, 4)
+	al := New(10, nil, 5000, &clientIP)
+	al.Push([]*net.TCPAddr{
+		{IP: net.ParseIP("2001:db8::1"), Port: 1},
+		{IP: nil, Port: 2},
+		{IP: net.ParseIP("::ffff:5.6.7.8"), Port: 3},
+	}, peersource.Tracker)
+
+	assert.Equal(t, 1, al.Len())
+	assert.Equal(t, 1, al.LenSource(peersource.Tracker))
+	addr, _ := al.Pop()
+	assert.Equal(t, "5.6.7.8:3", addr.String())
+}
+
 // TestCountBySourceEviction verifies that per-source counts stay accurate when
 // pushing peers evicts older peers belonging to a different source.
 func TestCountBySourceEviction(t *testing.T) {
