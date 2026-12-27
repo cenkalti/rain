@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.7] - 2026-12-27
+
+### Security
+
+- Malformed data from peers, trackers and torrent files can no longer crash the
+  process with deep nesting, or make it allocate gigabytes of memory by declaring
+  a long string.
+- Malformed DHT packets can no longer make the process allocate gigabytes of
+  memory. Set `dht-enabled` to `false` if you cannot upgrade.
+
 ## [2.5.6] - 2026-12-26
 
 ### Fixed
