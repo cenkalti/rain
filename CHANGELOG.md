@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A torrent no longer stops announcing to a UDP tracker for good when another torrent
   that uses the same tracker is stopped while connecting to it.
+- An announce to a UDP tracker no longer fails at random after the tracker accepts
+  the connection.
 
 ## [2.5.8] - 2026-12-27
 

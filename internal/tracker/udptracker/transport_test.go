@@ -150,6 +150,21 @@ func TestTransportAnnounceDeadline(t *testing.T) {
 	}
 }
 
+// The run loop sets the response and then cancels the transaction, so both can be ready when the waiter checks them.
+func TestConnectResponseWinsOverCancel(t *testing.T) {
+	for range 100 {
+		req := newTransportRequest(context.Background(), tracker.AnnounceRequest{}, "127.0.0.1:1337", "/announce")
+		trx := newTransaction(newConnection(req))
+		header := udpMessageHeader{Action: actionConnect, TransactionID: trx.id}
+		trx.request.SetResponse(encodeTestResponse(t, connectResponse{udpMessageHeader: header, ConnectionID: 11}), nil)
+		trx.cancel()
+
+		id, err := sendAndReceiveConnect(trx, newTestPacketConn(), nil)
+		require.NoError(t, err)
+		require.EqualValues(t, 11, id)
+	}
+}
+
 func TestTransportTimeoutAdvancesTrackerTier(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		transport, conn := startTestTransport(t)

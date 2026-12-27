@@ -339,7 +339,12 @@ func sendAndReceiveConnect(trx *transaction, conn net.PacketConn, addr net.Addr)
 	select {
 	case <-trx.request.(*connection).done:
 	case <-trx.ctx.Done():
-		return 0, trx.ctx.Err()
+		// The run loop also cancels the transaction after setting the response.
+		select {
+		case <-trx.request.(*connection).done:
+		default:
+			return 0, trx.ctx.Err()
+		}
 	}
 
 	data, err := trx.request.GetResponse()
