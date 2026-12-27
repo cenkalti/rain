@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Tiers with a single tracker moved before the tiers with more than one.
 - The tracker id sent back to an HTTP tracker is escaped. Announces failed or had wrong
   parameters if it contained a space or another special character.
+- A gzipped blocklist is loaded with any content type. Only `application/x-gzip` worked,
+  while many servers send `application/gzip` or `application/octet-stream`.
 
 ## [2.5.7] - 2026-12-27
 

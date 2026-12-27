@@ -15,6 +15,9 @@ import (
 	"go.etcd.io/bbolt"
 )
 
+// gzipMagic is the first bytes of a gzip file. They never start a valid text blocklist.
+var gzipMagic = []byte{0x1f, 0x8b}
+
 func (s *Session) startBlocklistReloader() error {
 	if s.config.BlocklistURL == "" {
 		return nil
@@ -129,7 +132,8 @@ func (s *Session) reloadBlocklist(ctx context.Context) error {
 	}
 	resp.Body.Close()
 
-	if resp.Header.Get("content-type") == "application/x-gzip" {
+	// Servers send different content types for gzip files, so look at the content instead.
+	if bytes.HasPrefix(buf, gzipMagic) {
 		gr, gerr := gzip.NewReader(bytes.NewReader(buf))
 		if gerr != nil {
 			return gerr
