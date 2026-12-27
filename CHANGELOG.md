@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.6] - 2026-12-26
+
 ### Fixed
 
 - Peers with a host name instead of an IP address in the dictionary peer list of
