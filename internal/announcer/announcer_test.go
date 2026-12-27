@@ -6,6 +6,7 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/cenkalti/rain/v2/internal/logger"
@@ -73,6 +74,40 @@ func TestPeriodicalAnnouncerSuccess(t *testing.T) {
 	assert.Equal(t, Working, stats.Status)
 	assert.Equal(t, 3, stats.Seeders)
 	assert.Equal(t, 2, stats.Leechers)
+}
+
+// A tracker must not be able to make the client announce in a loop.
+func TestPeriodicalAnnouncerInterval(t *testing.T) {
+	const minInterval = time.Minute
+	cases := []struct {
+		name          string
+		resp          tracker.AnnounceResponse
+		needMorePeers bool
+		want          time.Duration
+	}{
+		{"valid", tracker.AnnounceResponse{Interval: time.Hour}, false, time.Hour},
+		{"missing", tracker.AnnounceResponse{}, false, defaultInterval},
+		{"negative", tracker.AnnounceResponse{Interval: -time.Second}, false, defaultInterval},
+		{"too short", tracker.AnnounceResponse{Interval: time.Second}, false, minInterval},
+		{"need peers", tracker.AnnounceResponse{Interval: time.Hour}, true, minInterval},
+		{"need peers, longer min interval", tracker.AnnounceResponse{Interval: time.Hour, MinInterval: 5 * time.Minute}, true, 5 * time.Minute},
+		{"need peers, too short min interval", tracker.AnnounceResponse{Interval: time.Hour, MinInterval: time.Second}, true, minInterval},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				trk := &fakeTracker{resp: &tc.resp}
+				a := NewPeriodicalAnnouncer(trk, 50, minInterval, testTorrent, make(chan struct{}, 1), make(chan []*net.TCPAddr, 4), logger.New("test"))
+				a.needMorePeers = tc.needMorePeers
+				go a.Run()
+				defer a.Close()
+
+				synctest.Wait()
+				stats := a.Stats()
+				assert.Equal(t, tc.want, stats.NextAnnounce.Sub(stats.LastAnnounce))
+			})
+		})
+	}
 }
 
 func TestPeriodicalAnnouncerSendsCompleted(t *testing.T) {

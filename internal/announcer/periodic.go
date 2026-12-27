@@ -32,6 +32,9 @@ const (
 	NotWorking
 )
 
+// defaultInterval is used when the tracker does not send a valid interval.
+const defaultInterval = 30 * time.Minute
+
 // PeriodicalAnnouncer announces the Torrent to the Tracker periodically.
 type PeriodicalAnnouncer struct {
 	Tracker       tracker.Tracker
@@ -40,6 +43,8 @@ type PeriodicalAnnouncer struct {
 	numWant       int
 	interval      time.Duration
 	minInterval   time.Duration
+	// Intervals sent by the tracker cannot be shorter than this.
+	intervalLimit time.Duration
 	seeders       int
 	leechers      int
 	warningMsg    string
@@ -70,6 +75,7 @@ func NewPeriodicalAnnouncer(trk tracker.Tracker, numWant int, minInterval time.D
 		statsCommandC:  make(chan statsRequest),
 		numWant:        numWant,
 		minInterval:    minInterval,
+		intervalLimit:  minInterval,
 		log:            l,
 		completedC:     completedC,
 		newPeers:       newPeers,
@@ -167,9 +173,12 @@ func (a *PeriodicalAnnouncer) Run() {
 			if a.warningMsg != "" {
 				a.log.Debugln("announce warning:", a.warningMsg)
 			}
-			a.interval = resp.Interval
+			a.interval = defaultInterval
+			if resp.Interval > 0 {
+				a.interval = max(resp.Interval, a.intervalLimit)
+			}
 			if resp.MinInterval > 0 {
-				a.minInterval = resp.MinInterval
+				a.minInterval = max(resp.MinInterval, a.intervalLimit)
 			}
 			a.HasAnnounced = true
 			a.lastError = nil

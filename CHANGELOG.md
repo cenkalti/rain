@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   parameters if it contained a space or another special character.
 - A gzipped blocklist is loaded with any content type. Only `application/x-gzip` worked,
   while many servers send `application/gzip` or `application/octet-stream`.
+- A tracker that sends no announce interval, or a very short one, no longer makes
+  Rain announce in a loop. Without an interval it announces every 30 minutes, and
+  never more often than `tracker-min-announce-interval`.
 
 ## [2.5.7] - 2026-12-27
 
