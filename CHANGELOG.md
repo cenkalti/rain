@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Peers with a host name instead of an IP address in the dictionary peer list of
+  an HTTP tracker are skipped. Rain connected to the local host for them.
+- Our own external IP address is removed from dictionary peer lists too.
+
 ## [2.5.5] - 2026-12-25
 
 ### Fixed
