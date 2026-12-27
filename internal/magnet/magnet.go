@@ -87,8 +87,10 @@ func (m *Magnet) String() string {
 		b.WriteString("&dn=")
 		b.WriteString(url.QueryEscape(m.Name))
 	}
+	// New puts "tr" trackers before "tr.N" tiers, so the two are not mixed to keep the order of the tiers.
+	numbered := slices.ContainsFunc(m.Trackers, func(ti []string) bool { return len(ti) > 1 })
 	for i, ti := range m.Trackers {
-		if len(ti) == 1 {
+		if !numbered && len(ti) == 1 {
 			b.WriteString("&tr=")
 			b.WriteString(url.QueryEscape(ti[0]))
 		} else {

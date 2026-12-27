@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Magnet links generated for a torrent keep the order of the tracker tiers.
+  Tiers with a single tracker moved before the tiers with more than one.
+
 ## [2.5.7] - 2026-12-27
 
 ### Security
