@@ -37,6 +37,12 @@ func TestStoppedTorrentReportsBytesCompleted(t *testing.T) {
 		t.Fatal("torrent did not complete")
 	}
 
+	// The "stopped" event is sent only to trackers that have responded before.
+	require.Eventually(t, func() bool {
+		trackers := tor.Trackers()
+		return len(trackers) == 1 && trackers[0].Status == Working
+	}, timeout, time.Millisecond)
+
 	require.NoError(t, tor.Stop())
 
 	for {
