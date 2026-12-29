@@ -209,6 +209,87 @@ func TestTransportHonorsCallerDeadline(t *testing.T) {
 	})
 }
 
+func TestTransportConnectOutlivesFirstRequest(t *testing.T) {
+	cases := map[string]struct {
+		newContext func() (context.Context, context.CancelFunc)
+		want       error
+	}{
+		"canceled": {
+			func() (context.Context, context.CancelFunc) { return context.WithCancel(context.Background()) },
+			context.Canceled,
+		},
+		"deadline": {
+			func() (context.Context, context.CancelFunc) {
+				return context.WithTimeout(context.Background(), 5*time.Second)
+			},
+			context.DeadlineExceeded,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				transport, conn := startTestTransport(t)
+				ctx, cancel := tc.newContext()
+				defer cancel()
+				_, first := startTestRequest(transport, ctx)
+				_, connect := conn.receive(t)
+				_, second := startTestRequest(transport, context.Background())
+				synctest.Wait()
+				if tc.want == context.Canceled {
+					cancel()
+				}
+				require.ErrorIs(t, <-first, tc.want)
+				synctest.Wait()
+
+				conn.connect(t, connect, 11)
+				_, announce := conn.receive(t)
+				conn.announce(t, announce)
+				require.NoError(t, <-second)
+				synctest.Wait()
+				require.Empty(t, conn.sent)
+			})
+		})
+	}
+}
+
+// Requests that end while waiting for the connection must not be announced.
+func TestTransportSkipsCanceledRequests(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport, conn := startTestTransport(t)
+		_, first := startTestRequest(transport, context.Background())
+		_, connect := conn.receive(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		const canceled = 20
+		done := make([]<-chan error, canceled)
+		for i := range done {
+			_, done[i] = startTestRequest(transport, ctx)
+		}
+		synctest.Wait()
+		cancel()
+		for _, c := range done {
+			require.ErrorIs(t, <-c, context.Canceled)
+		}
+
+		conn.connect(t, connect, 11)
+		_, announce := conn.receive(t)
+		synctest.Wait()
+		require.Empty(t, conn.sent)
+		conn.announce(t, announce)
+		require.NoError(t, <-first)
+	})
+}
+
+func TestTransportCloseStopsAbandonedConnect(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		transport, conn := startTestTransport(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		_, done := startTestRequest(transport, ctx)
+		conn.receive(t)
+		cancel()
+		require.ErrorIs(t, <-done, context.Canceled)
+	})
+}
+
 func TestTransportCloseStopsRequests(t *testing.T) {
 	for _, connected := range []bool{false, true} {
 		name := "connect"

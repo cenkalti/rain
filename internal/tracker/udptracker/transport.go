@@ -164,6 +164,7 @@ func (t *Transport) run(udpConn net.PacketConn, listenErr error) {
 			}
 		case res := <-connectDone:
 			conn := res.trx.request.(*connection)
+			conn.cancel()
 
 			// Transaction must be finished, successful or not.
 			delete(transactions, res.trx.id)
@@ -198,6 +199,9 @@ func (t *Transport) run(udpConn net.PacketConn, listenErr error) {
 
 			// Start announce transaction for all waiting requests.
 			for _, req := range conn.requests {
+				if req.ctx.Err() != nil {
+					continue
+				}
 				req.ConnectionID = conn.id
 				trx, err := beginTransaction(req)
 				if err != nil {
@@ -250,6 +254,7 @@ func (t *Transport) run(udpConn net.PacketConn, listenErr error) {
 			trx.cancel()
 		case <-t.closeC:
 			for _, conn := range connections {
+				conn.cancel()
 				for _, req := range conn.requests {
 					req.SetResponse(nil, errors.New("transport closing"))
 				}

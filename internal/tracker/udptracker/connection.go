@@ -1,6 +1,7 @@
 package udptracker
 
 import (
+	"context"
 	"net"
 	"time"
 )
@@ -8,6 +9,9 @@ import (
 type connection struct {
 	*requestBase
 	*connectRequest
+
+	// Releases the context of the connection attempt.
+	cancel context.CancelFunc
 
 	// holds the announce requests that needs to be sent after the connection is successful.
 	requests []*transportRequest
@@ -21,9 +25,12 @@ type connection struct {
 var _ udpRequest = (*connection)(nil)
 
 func newConnection(req *transportRequest) *connection {
+	// Other requests may wait for the same connection, so it must not end with the first one.
+	ctx, cancel := context.WithTimeout(context.Background(), announceTimeout)
 	return &connection{
-		requestBase:    newRequestBase(req.ctx, req.dest),
+		requestBase:    newRequestBase(ctx, req.dest),
 		connectRequest: newConnectRequest(),
+		cancel:         cancel,
 		requests:       []*transportRequest{req},
 	}
 }
