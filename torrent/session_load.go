@@ -169,7 +169,7 @@ func (s *Session) CompactDatabase(output string) error {
 		}
 		spec := &boltdbresumer.Spec{
 			InfoHash:          t.torrent.InfoHash(),
-			Port:              t.torrent.port,
+			Port:              t.torrent.getPort(),
 			Name:              t.torrent.name,
 			Trackers:          t.torrent.rawTrackers,
 			URLList:           t.torrent.rawWebseedSources,

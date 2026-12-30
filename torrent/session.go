@@ -373,7 +373,7 @@ func (s *Session) RemoveTorrent(id string, keepData bool) error {
 	removed, err := s.removeTorrentFromClient(t)
 	if removed {
 		t.torrent.Close()
-		s.releasePort(t.torrent.port)
+		s.releasePort(t.torrent.getPort())
 	}
 	return err
 }

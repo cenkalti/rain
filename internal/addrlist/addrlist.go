@@ -38,6 +38,11 @@ func New(maxItems int, blocklist *blocklist.Blocklist, listenPort int, clientIP 
 	}
 }
 
+// SetListenPort changes the port of the client. Addresses already in the list keep their priority.
+func (d *AddrList) SetListenPort(port int) {
+	d.listenPort = port
+}
+
 // Reset empties the address list.
 func (d *AddrList) Reset() {
 	d.peerByTime = nil

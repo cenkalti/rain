@@ -106,7 +106,7 @@ func (t *Torrent) Webseeds() []Webseed {
 
 // Port returns the TCP port number that the torrent is listening peers.
 func (t *Torrent) Port() int {
-	return t.torrent.port
+	return t.torrent.getPort()
 }
 
 // NotifyClose returns a channel for notifying removal/closure.  The
