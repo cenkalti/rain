@@ -124,7 +124,7 @@ func (t *torrent) startAcceptor() {
 		listener, err = net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: t.port})
 	}
 	if err != nil {
-		t.log.Warningf("cannot listen port %d: %s", t.port, err)
+		t.log.Warningf("cannot listen port %d, torrent will not accept incoming peers: %s", t.port, err)
 	} else {
 		t.log.Info("Listening peers on tcp://" + listener.Addr().String())
 		t.port = listener.Addr().(*net.TCPAddr).Port
