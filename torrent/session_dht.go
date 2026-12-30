@@ -41,7 +41,7 @@ func (s *Session) handleDHTtick() {
 	s.mPeerRequests.Lock()
 	defer s.mPeerRequests.Unlock()
 	for t := range s.dhtPeerRequests {
-		s.dht.PeersRequestPort(string(t.infoHash[:]), true, t.port)
+		s.dht.PeersRequestPort(string(t.infoHash[:]), true, t.getPort())
 		delete(s.dhtPeerRequests, t)
 		return
 	}

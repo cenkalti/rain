@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cenkalti/rain/v2/internal/acceptor"
@@ -62,7 +63,8 @@ type torrent struct {
 	storage storage.Storage
 
 	// TCP Port to listen for peer connections.
-	port int
+	// Changed only by the run loop, but read by other goroutines too.
+	port atomic.Int64
 
 	// Contains info about files in torrent. This can be nil at start for magnet downloads.
 	info *metainfo.Info
@@ -293,7 +295,6 @@ func newTorrent(
 		fixedPeers:                fixedPeers,
 		name:                      name,
 		storage:                   sto,
-		port:                      port,
 		info:                      info,
 		bitfield:                  bf,
 		log:                       logger.New("torrent " + id),
@@ -352,6 +353,7 @@ func newTorrent(
 	if len(t.webseedSources) > s.config.WebseedMaxSources {
 		t.webseedSources = t.webseedSources[:10]
 	}
+	t.port.Store(int64(port))
 	t.bytesDownloaded.Inc(stats.BytesDownloaded)
 	t.bytesUploaded.Inc(stats.BytesUploaded)
 	t.bytesWasted.Inc(stats.BytesWasted)

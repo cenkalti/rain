@@ -16,6 +16,9 @@ import (
 	"github.com/rcrowley/go-metrics"
 )
 
+// maxListenAttempts is the number of ports to try when a port cannot be listened on.
+const maxListenAttempts = 10
+
 func (t *torrent) start() {
 	// Do not start if already started.
 	if t.errC != nil {
@@ -111,16 +114,66 @@ func (t *torrent) startAcceptor() {
 	if t.acceptor != nil {
 		return
 	}
+	listener := t.listen()
+	if listener == nil {
+		return
+	}
+	t.log.Info("Listening peers on tcp://" + listener.Addr().String())
+	t.portC <- t.getPort()
+	t.acceptor = acceptor.New(listener, t.incomingConnC, t.log)
+	go t.acceptor.Run()
+}
+
+// listen on the port of the torrent. The session only knows which ports its own torrents use.
+// If something else on the host holds the port, the torrent moves to another port of the session.
+// Returns nil if none of the tried ports can be listened on.
+func (t *torrent) listen() *net.TCPListener {
 	ip := net.ParseIP(t.session.config.Host)
-	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: t.port})
+	port := t.getPort()
+
+	// Ports are released after the loop, so that a port is not tried twice.
+	var unused []int
+	defer func() {
+		for _, p := range unused {
+			t.session.releasePort(p)
+		}
+	}()
+
+	for attempt := 1; ; attempt++ {
+		listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: port})
+		if err == nil {
+			if port != t.getPort() {
+				unused = append(unused, t.getPort())
+				t.changePort(port)
+			}
+			return listener
+		}
+		t.log.Warningf("cannot listen port %d: %s", port, err)
+		if port != t.getPort() {
+			unused = append(unused, port)
+		}
+		if attempt == maxListenAttempts {
+			return nil
+		}
+		port, err = t.session.getPort()
+		if err != nil {
+			t.log.Warningf("cannot get another port to listen: %s", err)
+			return nil
+		}
+	}
+}
+
+func (t *torrent) getPort() int {
+	return int(t.port.Load())
+}
+
+// changePort also saves the port, so that the torrent uses it after a restart.
+func (t *torrent) changePort(port int) {
+	t.port.Store(int64(port))
+	t.addrList.SetListenPort(port)
+	err := t.session.resumer.WritePort(t.id, port)
 	if err != nil {
-		t.log.Warningf("cannot listen port %d: %s", t.port, err)
-	} else {
-		t.log.Info("Listening peers on tcp://" + listener.Addr().String())
-		t.port = listener.Addr().(*net.TCPAddr).Port
-		t.portC <- t.port
-		t.acceptor = acceptor.New(listener, t.incomingConnC, t.log)
-		go t.acceptor.Run()
+		t.log.Errorf("cannot write port to resume db: %s", err)
 	}
 }
 

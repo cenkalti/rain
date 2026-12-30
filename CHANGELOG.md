@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Stopping a torrent while it connects to a UDP tracker no longer fails the announces
   of other torrents that wait for the same connection.
+- A torrent tries other ports when its port is used by something else on the host.
+  Previously it ran without accepting incoming peers, also after a restart.
 
 ## [2.5.9] - 2026-12-27
 

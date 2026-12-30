@@ -153,6 +153,13 @@ func (r *Resumer) WriteBitfield(torrentID string, value []byte) error {
 	})
 }
 
+// WritePort writes only the port of a torrent.
+func (r *Resumer) WritePort(torrentID string, value int) error {
+	return r.update(torrentID, func(b *bbolt.Bucket) error {
+		return b.Put(Keys.Port, []byte(strconv.Itoa(value)))
+	})
+}
+
 // WriteStarted writes the start status of a torrent.
 func (r *Resumer) WriteStarted(torrentID string, value bool) error {
 	return r.update(torrentID, func(b *bbolt.Bucket) error {
