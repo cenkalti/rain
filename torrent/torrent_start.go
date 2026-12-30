@@ -113,6 +113,16 @@ func (t *torrent) startAcceptor() {
 	}
 	ip := net.ParseIP(t.session.config.Host)
 	listener, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: t.port})
+	// The port may be used by something else on the host, try other ports.
+	for i := 0; err != nil && i < 10; i++ {
+		port, portErr := t.session.getPort()
+		if portErr != nil {
+			break
+		}
+		t.session.releasePort(t.port)
+		t.port = port
+		listener, err = net.ListenTCP("tcp4", &net.TCPAddr{IP: ip, Port: t.port})
+	}
 	if err != nil {
 		t.log.Warningf("cannot listen port %d: %s", t.port, err)
 	} else {
