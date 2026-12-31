@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.10] - 2026-12-30
+
 ### Fixed
 
 - Stopping a torrent while it connects to a UDP tracker no longer fails the announces
