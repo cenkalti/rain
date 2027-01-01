@@ -141,3 +141,12 @@ func TestRunPadding(t *testing.T) {
 		"/d/fileB", "/d/sub/file%20c", // run(2, 4)
 	}, requestURIs)
 }
+
+func TestGetURLWithQuery(t *testing.T) {
+	d := URLDownloader{URL: "https://example.org/files/?token=a%2Bb"}
+	assert.Equal(t, "https://example.org/files/my%20file?token=a%2Bb", d.getURL("my file", false))
+	assert.Equal(t, "https://example.org/files/dir/my%20file?token=a%2Bb", d.getURL(filepath.Join("dir", "my file"), true))
+
+	d.URL = "https://example.org/file?redirect=/"
+	assert.Equal(t, d.URL, d.getURL("my file", false))
+}
