@@ -206,17 +206,18 @@ func readFull(r io.Reader, b []byte, t *time.Timer, d time.Duration) (o int, err
 }
 
 func (d *URLDownloader) getURL(filename string, multifile bool) string {
-	src := d.URL
-	if !multifile {
-		if src[len(src)-1] == '/' {
-			src += escapeFilePath(filename)
-		}
-		return src
+	// Append the filename to the path, leaving the query and fragment intact.
+	src, suffix := d.URL, ""
+	if i := strings.IndexAny(src, "?#"); i >= 0 {
+		src, suffix = src[:i], src[i:]
 	}
-	if src[len(src)-1] != '/' {
+	if !strings.HasSuffix(src, "/") {
+		if !multifile {
+			return d.URL
+		}
 		src += "/"
 	}
-	return src + escapeFilePath(filename)
+	return src + escapeFilePath(filename) + suffix
 }
 
 // escapeFilePath escapes each segment of the file's relative path separately,
